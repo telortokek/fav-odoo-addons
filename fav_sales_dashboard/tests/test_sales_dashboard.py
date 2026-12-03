@@ -19,18 +19,8 @@ class TestFavSalesDashboard(TransactionCase):
         cls.partner = cls.env['res.partner'].create({
             'name': f'FAV Guest {cls.suffix}',
         })
-        cls.cash_journal = cls.env['account.journal'].search([
-            ('type', '=', 'cash'),
-            ('company_id', '=', cls.env.company.id),
-        ], limit=1)
-        if not cls.cash_journal:
-            cls.cash_journal = cls.env['account.journal'].create({
-                'name': f'FAV Cash {cls.suffix}',
-                'type': 'cash',
-                'code': cls.suffix[:5].upper(),
-                'company_id': cls.env.company.id,
-            })
-        # A cash payment method cannot be shared by two registers.
+        # A cash payment method cannot be shared by two registers, and two
+        # cash methods cannot share one journal. Each register gets its own.
         cls.cash_pm = cls._make_cash_pm('A')
         cls.pm_by_config = {}
         cls.config_a = cls.env['pos.config'].create({
@@ -70,10 +60,16 @@ class TestFavSalesDashboard(TransactionCase):
 
     @classmethod
     def _make_cash_pm(cls, label):
+        journal = cls.env['account.journal'].create({
+            'name': f'FAV Cash {label} {cls.suffix}',
+            'type': 'cash',
+            'code': f'{label}{uuid.uuid4().hex[:4]}'.upper(),
+            'company_id': cls.env.company.id,
+        })
         return cls.env['pos.payment.method'].create({
             'name': f'FAV Cash {label} {cls.suffix}',
             'type': 'cash',
-            'journal_id': cls.cash_journal.id,
+            'journal_id': journal.id,
         })
 
     @classmethod
