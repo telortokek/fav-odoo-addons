@@ -1,0 +1,150 @@
+// FAV board palette
+$fav-espresso: #4E342E;
+$fav-coffee: #6D4C41;
+$fav-caramel: #A1887F;
+$fav-chart-bar: #B07D4F;
+$fav-latte: #D7CCC8;
+$fav-cream: #EFEBE9;
+$fav-paper: #FAF6F2;
+$fav-gold: #C8962E;
+
+.o_fav_sales {
+    min-height: 0;
+    background: $fav-paper;
+    color: $fav-espresso;
+
+    .o_fav_sales_date {
+        width: 11rem;
+    }
+
+    .o_fav_sales_outlet {
+        width: 16rem;
+    }
+
+    .o_fav_sales_scroll {
+        overflow: auto;
+        min-height: 0;
+    }
+
+    .o_fav_sales_card {
+        background: $fav-cream;
+        border: 1px solid $fav-latte;
+        border-radius: 0.5rem;
+        padding: 0.85rem 1rem;
+    }
+
+    .o_fav_sales_card_title {
+        font-weight: 700;
+        color: $fav-espresso;
+        margin-bottom: 0.65rem;
+        font-size: 0.95rem;
+    }
+
+    .o_fav_sales_kpi_label {
+        display: block;
+        font-size: 0.8rem;
+        color: $fav-coffee;
+        margin-bottom: 0.25rem;
+    }
+
+    .o_fav_sales_kpi_value {
+        display: block;
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: $fav-espresso;
+    }
+
+    .o_fav_sales_chart {
+        height: 11rem;
+        min-height: 9rem;
+        padding: 0.5rem 0.25rem 0;
+    }
+
+    .o_fav_sales_bar_wrap {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+
+    .o_fav_sales_bar {
+        flex: none;
+        width: 100%;
+        min-height: 2%;
+        background: $fav-chart-bar;
+        border-radius: 0.25rem 0.25rem 0 0;
+        transition: background 0.15s ease;
+
+        &:hover {
+            background: $fav-coffee;
+        }
+    }
+
+    .o_fav_sales_bar_label {
+        flex: none;
+        display: block;
+        font-size: 0.65rem;
+        color: $fav-caramel;
+        margin-top: 0.35rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .o_fav_sales_row {
+        margin-bottom: 0.55rem;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    .o_fav_sales_row_name {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: $fav-espresso;
+    }
+
+    .o_fav_sales_row_meta {
+        font-size: 0.75rem;
+        color: $fav-coffee;
+    }
+
+    .o_fav_sales_share {
+        height: 0.25rem;
+        background: $fav-latte;
+        border-radius: 999px;
+        margin-top: 0.2rem;
+        overflow: hidden;
+    }
+
+    .o_fav_sales_share_fill {
+        display: block;
+        height: 100%;
+        background: $fav-coffee;
+        border-radius: 999px;
+    }
+
+    .o_fav_sales_table {
+        thead th {
+            color: $fav-coffee;
+            font-size: 0.75rem;
+            border-color: $fav-latte;
+        }
+
+        td {
+            border-color: $fav-latte;
+            font-size: 0.8rem;
+        }
+    }
+
+    .o_fav_sales_receipt_row {
+        cursor: pointer;
+
+        &:hover td {
+            background: $fav-cream;
+        }
+    }
+}
