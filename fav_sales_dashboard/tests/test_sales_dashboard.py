@@ -30,19 +30,20 @@ class TestFavSalesDashboard(TransactionCase):
                 'code': cls.suffix[:5].upper(),
                 'company_id': cls.env.company.id,
             })
-        cls.cash_pm = cls.env['pos.payment.method'].create({
-            'name': f'FAV Cash {cls.suffix}',
-            'type': 'cash',
-            'journal_id': cls.cash_journal.id,
-        })
+        # A cash payment method cannot be shared by two registers.
+        cls.cash_pm = cls._make_cash_pm('A')
+        cls.pm_by_config = {}
         cls.config_a = cls.env['pos.config'].create({
             'name': f'FAV Kasir A {cls.suffix}',
             'payment_method_ids': [Command.set([cls.cash_pm.id])],
         })
+        cls.pm_by_config[cls.config_a.id] = cls.cash_pm
+        pm_b = cls._make_cash_pm('B')
         cls.config_b = cls.env['pos.config'].create({
             'name': f'FAV Kasir B {cls.suffix}',
-            'payment_method_ids': [Command.set([cls.cash_pm.id])],
+            'payment_method_ids': [Command.set([pm_b.id])],
         })
+        cls.pm_by_config[cls.config_b.id] = pm_b
         cls.product_main = cls.env['product.product'].create({
             'name': f'FAV Coffee {cls.suffix}',
             'type': 'consu',
@@ -66,6 +67,14 @@ class TestFavSalesDashboard(TransactionCase):
             })
         cls.session_a = cls._open_session(cls.config_a)
         cls.session_b = cls._open_session(cls.config_b)
+
+    @classmethod
+    def _make_cash_pm(cls, label):
+        return cls.env['pos.payment.method'].create({
+            'name': f'FAV Cash {label} {cls.suffix}',
+            'type': 'cash',
+            'journal_id': cls.cash_journal.id,
+        })
 
     @classmethod
     def _open_session(cls, config):
@@ -105,7 +114,7 @@ class TestFavSalesDashboard(TransactionCase):
             'lines': lines,
             'payment_ids': [Command.create({
                 'amount': amount,
-                'payment_method_id': self.cash_pm.id,
+                'payment_method_id': self.pm_by_config[session.config_id.id].id,
             })],
         }
         if partner:
