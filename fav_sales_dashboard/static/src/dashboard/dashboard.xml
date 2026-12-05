@@ -27,12 +27,29 @@
                 <input type="date" class="form-control o_fav_sales_date"
                     t-att-value="this.state.dateTo"
                     t-on-change="this.onDateTo"/>
-                <select class="form-select o_fav_sales_outlet" t-on-change="this.onConfig">
-                    <option value="" t-att-selected="!this.state.configId">All outlets</option>
-                    <t t-foreach="this.state.data and this.state.data.configs or []" t-as="cfg" t-key="cfg.id">
-                        <option t-att-value="cfg.id" t-att-selected="cfg.id == this.state.configId" t-out="cfg.name"/>
-                    </t>
-                </select>
+                <div class="o_fav_sales_stores" t-on-click="this.keepMenuOpen">
+                    <button type="button"
+                        class="btn btn-secondary o_fav_sales_store_button"
+                        t-att-title="this.storeLabel()"
+                        t-on-click="this.toggleStores"
+                        t-out="this.storeLabel()"/>
+                    <div t-if="this.state.storesOpen" class="o_fav_sales_store_menu" role="group">
+                        <button type="button"
+                            t-attf-class="o_fav_sales_store_option {{ this.state.configIds.length ? '' : 'o_fav_sales_store_on' }}"
+                            t-on-click="this.selectAllStores">
+                            <span class="o_fav_sales_store_box"/>
+                            <span>All stores</span>
+                        </button>
+                        <t t-foreach="this.state.data and this.state.data.configs or []" t-as="cfg" t-key="cfg.id">
+                            <button type="button"
+                                t-attf-class="o_fav_sales_store_option {{ this.isStoreOn(cfg.id) ? 'o_fav_sales_store_on' : '' }}"
+                                t-on-click="(ev) => this.toggleStore(cfg.id, ev)">
+                                <span class="o_fav_sales_store_box"/>
+                                <span t-out="cfg.name"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
                 <span class="text-muted" t-if="this.state.data">
                     <t t-out="this.state.data.tz"/>
                 </span>

@@ -1,11 +1,32 @@
 /** @odoo-module */
 
-import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, proxy, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 const CONFIG_KEY = "fav_sales_dashboard.config_id";
+
+function readStoredConfigIds() {
+    const raw = window.localStorage.getItem(CONFIG_KEY);
+    if (!raw) {
+        return [];
+    }
+    if (/^\d+$/.test(raw)) {
+        return [Number(raw)];
+    }
+    try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            return parsed
+                .map((value) => Number(value))
+                .filter((value) => Number.isInteger(value) && value > 0);
+        }
+    } catch {
+        return [];
+    }
+    return [];
+}
 
 export class FavSalesDashboard extends Component {
     static template = "fav_sales_dashboard.Dashboard";
@@ -16,16 +37,23 @@ export class FavSalesDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        const storedConfig = window.localStorage.getItem(CONFIG_KEY);
+        this.onDocClick = () => {
+            if (this.state.storesOpen) {
+                this.state.storesOpen = false;
+            }
+        };
         this.state = proxy({
             preset: "today",
             dateFrom: this.todayString(),
             dateTo: this.todayString(),
-            configId: storedConfig ? Number(storedConfig) : false,
+            configIds: readStoredConfigIds(),
+            storesOpen: false,
             data: null,
             loading: false,
         });
         onWillStart(() => this.load());
+        onMounted(() => document.addEventListener("click", this.onDocClick));
+        onWillUnmount(() => document.removeEventListener("click", this.onDocClick));
     }
 
     todayString() {
@@ -74,13 +102,16 @@ export class FavSalesDashboard extends Component {
             const data = await this.orm.call("pos.order", "get_sales_dashboard", [], {
                 date_from: this.state.dateFrom,
                 date_to: this.state.dateTo,
-                config_id: this.state.configId || false,
+                config_ids: this.state.configIds,
             });
             this.state.data = data;
             this.state.dateFrom = data.date_from;
             this.state.dateTo = data.date_to;
-            if (data.config_id) {
-                this.state.configId = data.config_id;
+            const known = new Set((data.configs || []).map((cfg) => cfg.id));
+            const kept = this.state.configIds.filter((id) => known.has(id));
+            if (kept.length !== this.state.configIds.length) {
+                this.state.configIds = kept;
+                this.persistStores();
             }
         } finally {
             this.state.loading = false;
@@ -104,14 +135,68 @@ export class FavSalesDashboard extends Component {
         this.load();
     }
 
-    onConfig(event) {
-        const value = event.target.value;
-        this.state.configId = value ? Number(value) : false;
-        if (this.state.configId) {
-            window.localStorage.setItem(CONFIG_KEY, String(this.state.configId));
+    persistStores() {
+        if (this.state.configIds.length) {
+            window.localStorage.setItem(CONFIG_KEY, JSON.stringify(this.state.configIds));
         } else {
             window.localStorage.removeItem(CONFIG_KEY);
         }
+    }
+
+    keepMenuOpen(event) {
+        event.stopPropagation();
+    }
+
+    toggleStores(event) {
+        event.stopPropagation();
+        this.state.storesOpen = !this.state.storesOpen;
+    }
+
+    storeNames() {
+        const configs = this.state.data?.configs || [];
+        const picked = new Set(this.state.configIds);
+        return configs.filter((cfg) => picked.has(cfg.id)).map((cfg) => cfg.name);
+    }
+
+    storeLabel() {
+        const configs = this.state.data?.configs || [];
+        const names = this.storeNames();
+        if (!names.length || names.length === configs.length) {
+            return "All stores";
+        }
+        if (names.length === 1) {
+            return names[0];
+        }
+        return names.join(" + ");
+    }
+
+    isStoreOn(configId) {
+        return !this.state.configIds.length || this.state.configIds.includes(configId);
+    }
+
+    selectAllStores(event) {
+        event.stopPropagation();
+        this.state.configIds = [];
+        this.persistStores();
+        this.load();
+    }
+
+    toggleStore(configId, event) {
+        event.stopPropagation();
+        const configs = this.state.data?.configs || [];
+        const allIds = configs.map((cfg) => cfg.id);
+        let selected = this.state.configIds.length ? [...this.state.configIds] : [...allIds];
+        if (selected.includes(configId)) {
+            selected = selected.filter((id) => id !== configId);
+        } else {
+            selected.push(configId);
+        }
+        if (!selected.length || (allIds.length && selected.length === allIds.length)) {
+            this.state.configIds = [];
+        } else {
+            this.state.configIds = selected;
+        }
+        this.persistStores();
         this.load();
     }
 

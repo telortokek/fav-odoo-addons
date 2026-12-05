@@ -38,8 +38,9 @@ Open it from the **FAV Sales** app, menu **Sales Dashboard**
 It depends only on `point_of_sale` (Community), so it installs without
 `fav_booking` and without `fav_pos_analytic`.
 
-All numbers come from `pos.order.get_sales_dashboard(date_from, date_to, config_id)`
+All numbers come from `pos.order.get_sales_dashboard(date_from, date_to, config_ids)`
 in `fav_sales_dashboard/models/pos_order.py`. Nothing is hardcoded.
+`config_id` is still accepted for one register. `config_ids` wins when both are sent.
 
 - A sale is a POS order (`pos.order`) in state `paid` or `done`.
   That is the full state list in Odoo 20 besides `draft` and `cancel`.
@@ -48,13 +49,24 @@ in `fav_sales_dashboard/models/pos_order.py`. Nothing is hardcoded.
 - Dates are local days in the user timezone, or `Asia/Jakarta` when the user
   has no timezone or is still on UTC, same rule as the booking board.
   The server turns the local day range into a UTC range on `date_order`.
-- The outlet filter is the POS register (`pos.config`).
-  One register per outlet, such as FAV Kasir Setiabudi and FAV Kasir Tenun,
-  is what makes Setiabudi, Tenun, and Citraland (when that register exists)
-  selectable. The picked outlet is kept in the browser.
+- The store filter is the POS register (`pos.config`).
+  FAV Kasir Setiabudi, FAV Kasir Tenun, and FAV Kasir Citraland are three
+  registers, so each one is a store on this list.
+  The toolbar button opens checkboxes. Every store starts ticked, which is
+  all stores. Untick Citraland to keep Setiabudi and Tenun. Tick a store
+  back on to add it. **All stores** ticks every register again.
+  An empty `config_ids` list means every register in the current companies.
+  A non-empty list limits the domain to `config_id in` those ids, and only
+  ids the user can read in those companies are kept.
+  KPIs, the chart, every breakdown, and the receipts list all read that
+  same order set, so the combined total is the sum of the ticked stores.
+  The date range is applied on the same search, so both filters stay on
+  together. The ticked ids are kept in the browser
+  (`fav_sales_dashboard.config_id`, a JSON list). A value saved by the
+  older single-store dropdown is still read as one store.
   When `fav_pos_analytic` is installed, its outlet analytic account still
   tags journal lines as before. This dashboard does not need it, because
-  the register already names the outlet.
+  the register already names the store.
 - Top cards: sales total (sum of `amount_total`), receipts (order count),
   average sale (total divided by receipts), items sold (sum of line `qty`).
   `total_tax` is also returned for later use and is not shown.

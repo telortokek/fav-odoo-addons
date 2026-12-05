@@ -196,14 +196,14 @@ A room shows **Outlet analytic account** when its floor is linked to a register 
 
 Install **FAV Sales Dashboard** from Apps. Open the **FAV Sales** app and choose **Sales Dashboard**.
 
-The screen shows one outlet or all outlets, for today, yesterday, the last 7 or 30 days, or a custom date range:
+The screen shows any mix of stores, or all stores, for today, yesterday, the last 7 or 30 days, or a custom date range. Open **Stores** and untick the ones you want left out. Setiabudi and Tenun together, without Citraland, is one of those mixes.
 
 - Sales total, number of receipts, average sale, and items sold
 - A bar chart by hour for one day, by day for up to 62 days, and by month for longer ranges
 - Sales by item, by category, by payment method, and by employee
 - The newest 100 receipts in the range. Click a receipt to open that POS order.
 
-Only paid and posted POS orders count as sales. Open bills are still drafts, so they are left out until they are paid. The outlet choice is the POS register, so FAV Kasir Setiabudi and FAV Kasir Tenun are separate outlets, and a Citraland register appears the same way when it exists. Amounts are in the company currency. See TECHNICAL.md for the field-by-field notes.
+Only paid and posted POS orders count as sales. Open bills are still drafts, so they are left out until they are paid. Each store is a POS register, so FAV Kasir Setiabudi, FAV Kasir Tenun, and FAV Kasir Citraland can be ticked on their own or together. Amounts are in the company currency. See TECHNICAL.md for the field-by-field notes.
 
 ## Tests
 
@@ -226,7 +226,7 @@ Checked against the Odoo 20.0 sources:
 - A draft `pos.order` with `table_id` set is the open bill. The POS loads it when `state` is `draft` and `config_id` is the register (`pos.order._load_pos_data_domain`). Creating a bill also calls `pos.config._notify_synchronisation`. Session open is `pos.session.create` / `write` when `state` becomes `opened` (`_set_opening_control_data` writes that state). The local day uses `res.users.tz`, or `Asia/Jakarta` when the user has none. `date_start` in that zone selects the day. An API change updates the draft bill only when every line is marked `fav_line_role` `room` or `payment`. Extra lines are left in place and noted on the booking. Cancelling or moving the booking off that day cancels an untouched bill. The booking board is the client action `fav_booking.schedule`. See TECHNICAL.md for the grid, the system parameters, and the merged cells.
 - Website money is stored on `fav.booking.amount_down_payment` (form label **Payment**). The API accepts `amount_paid`, which wins when both are sent, and still accepts `amount_down_payment`. Check-in posts a negative untaxed `pos.order.line` named **Website payment** (`price_type=manual`), capped at the room charge on the bill. It is not a `pos.payment`: a payment record would be counted in the session (cash, bank, or customer account) even though the website took the money outside the register. Putting the room product's taxes on that line would also turn a 100,000 collection into a larger credit.
 - Outlet analytic is `pos.config.analytic_account_id`. `fav_pos_analytic` writes it after `pos.session._create_session_account_move` and `pos.order._generate_pos_order_invoice` return. Both methods post the move before returning, so cost-of-goods lines created during posting are already on the move. The distribution is a JSON object whose key is the analytic account id as a string and whose value is `100`. Lines are included when `account_id.account_type` is `income`, `income_other`, `expense`, `expense_depreciation`, or `expense_direct_cost`, and `display_type` is not `payment_term`, `tax`, `line_section`, `line_subsection`, or `line_note`. Writing the field on a posted line runs the analytic inverse, which recreates `account.analytic.line`. `fav.room.outlet_analytic_account_id` is a non-stored compute. `fav_booking` does not depend on `fav_pos_analytic`; the field stays empty until that module is installed and a register on the room's floor has an account.
-- The sales dashboard is `fav_sales_dashboard`. It reads `pos.order` in state `paid` or `done` only (Odoo 20 has no `invoiced` order state; invoiced orders are `done` with an invoice). `pos.order.user_id` is labelled Employee in Community POS, so the by-employee breakdown uses it and only falls back to `employee_id` when the POS HR add-on provides that field. The outlet filter is `pos.config`, not the analytic account, so the dashboard installs on `point_of_sale` alone.
+- The sales dashboard is `fav_sales_dashboard`. It reads `pos.order` in state `paid` or `done` only (Odoo 20 has no `invoiced` order state; invoiced orders are `done` with an invoice). `pos.order.user_id` is labelled Employee in Community POS, so the by-employee breakdown uses it and only falls back to `employee_id` when the POS HR add-on provides that field. The store filter is `pos.config`, and `config_ids` can name more than one register. It is not the analytic account, so the dashboard installs on `point_of_sale` alone.
 
 ## Next steps
 

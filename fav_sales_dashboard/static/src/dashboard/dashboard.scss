@@ -17,8 +17,62 @@ $fav-gold: #C8962E;
         width: 11rem;
     }
 
-    .o_fav_sales_outlet {
-        width: 16rem;
+    .o_fav_sales_stores {
+        position: relative;
+    }
+
+    .o_fav_sales_store_button {
+        max-width: 22rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .o_fav_sales_store_menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 20;
+        min-width: 16rem;
+        max-width: 24rem;
+        max-height: 18rem;
+        overflow: auto;
+        margin-top: 0.25rem;
+        padding: 0.35rem;
+        background: $fav-paper;
+        border: 1px solid $fav-latte;
+        border-radius: 0.4rem;
+        box-shadow: 0 4px 12px rgba($fav-espresso, 0.16);
+    }
+
+    .o_fav_sales_store_option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: $fav-espresso;
+        text-align: left;
+        padding: 0.35rem 0.45rem;
+        border-radius: 0.3rem;
+
+        &:hover {
+            background: $fav-cream;
+        }
+    }
+
+    .o_fav_sales_store_box {
+        width: 0.9rem;
+        height: 0.9rem;
+        border: 2px solid $fav-coffee;
+        border-radius: 0.15rem;
+        flex: none;
+    }
+
+    .o_fav_sales_store_on .o_fav_sales_store_box {
+        background: $fav-coffee;
+        box-shadow: inset 0 0 0 2px $fav-paper;
     }
 
     .o_fav_sales_scroll {

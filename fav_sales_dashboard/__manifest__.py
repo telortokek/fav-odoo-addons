@@ -1,6 +1,6 @@
 {
     'name': 'FAV Sales Dashboard',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Sales/Point of Sale',
     'summary': 'Loyverse-style sales dashboard for POS outlets',
     'author': 'FAV',

@@ -252,3 +252,79 @@ class TestFavSalesDashboard(TransactionCase):
         self.assertTrue(data['by_employee'])
         self.assertEqual(data['by_employee'][0]['name'], cashier.name)
         self.assertEqual(data['by_employee'][0]['count'], 2)
+
+    def test_two_stores_combine_and_leave_the_third_out(self):
+        pm_c = self._make_cash_pm('C')
+        config_c = self.env['pos.config'].create({
+            'name': f'FAV Kasir C {self.suffix}',
+            'payment_method_ids': [Command.set([pm_c.id])],
+        })
+        self.pm_by_config[config_c.id] = pm_c
+        session_c = self._open_session(config_c)
+        day = '2026-06-02'
+        self._create_paid_order(
+            self.session_a,
+            [(self.product_main, 1, 100000)],
+            self._day(2026, 6, 2, 10),
+        )
+        self._create_paid_order(
+            self.session_b,
+            [(self.product_extra, 1, 50000)],
+            self._day(2026, 6, 2, 11),
+        )
+        self._create_paid_order(
+            session_c,
+            [(self.product_main, 1, 70000)],
+            self._day(2026, 6, 2, 12),
+        )
+        self._create_paid_order(
+            self.session_a,
+            [(self.product_main, 1, 90000)],
+            self._day(2026, 6, 1, 12),
+        )
+
+        both = self.env['pos.order'].get_sales_dashboard(
+            date_from=day,
+            date_to=day,
+            config_ids=[self.config_a.id, self.config_b.id, 999999999],
+        )
+        self.assertEqual(both['kpis']['receipts'], 2)
+        self.assertAlmostEqual(both['kpis']['gross_sales'], 150000.0)
+        self.assertAlmostEqual(both['kpis']['average_sale'], 75000.0)
+        self.assertAlmostEqual(both['kpis']['items_sold'], 2.0)
+        self.assertEqual(
+            {row['config_name'] for row in both['receipts']},
+            {self.config_a.name, self.config_b.name},
+        )
+        self.assertAlmostEqual(sum(bucket['amount'] for bucket in both['series']), 150000.0)
+        self.assertEqual(sum(bucket['receipts'] for bucket in both['series']), 2)
+        self.assertAlmostEqual(sum(row['amount'] for row in both['by_item']), 150000.0)
+        self.assertAlmostEqual(sum(row['amount'] for row in both['by_category']), 150000.0)
+        self.assertAlmostEqual(sum(row['amount'] for row in both['by_payment']), 150000.0)
+        self.assertEqual(sum(row['count'] for row in both['by_employee']), 2)
+        self.assertEqual(sorted(both['config_ids']), sorted([self.config_a.id, self.config_b.id]))
+
+        everyone = self.env['pos.order'].get_sales_dashboard(
+            date_from=day,
+            date_to=day,
+            config_ids=[],
+        )
+        self.assertEqual(everyone['kpis']['receipts'], 3)
+        self.assertAlmostEqual(everyone['kpis']['gross_sales'], 220000.0)
+        self.assertFalse(everyone['config_ids'])
+
+        only_c = self.env['pos.order'].get_sales_dashboard(
+            date_from=day,
+            date_to=day,
+            config_ids=[config_c.id],
+        )
+        self.assertEqual(only_c['kpis']['receipts'], 1)
+        self.assertAlmostEqual(only_c['kpis']['gross_sales'], 70000.0)
+        self.assertEqual(only_c['config_id'], config_c.id)
+
+        from_text = self.env['pos.order'].get_sales_dashboard(
+            date_from=day,
+            date_to=day,
+            config_ids=f'{self.config_a.id},{self.config_b.id}',
+        )
+        self.assertAlmostEqual(from_text['kpis']['gross_sales'], 150000.0)

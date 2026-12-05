@@ -143,7 +143,36 @@ class PosOrder(models.Model):
         return top
 
     @api.model
-    def get_sales_dashboard(self, date_from=None, date_to=None, config_id=False):
+    def _dashboard_config_ids(self, config_ids=None, config_id=False):
+        """Register ids the caller asked for. Empty means every store."""
+        raw = []
+        if config_ids:
+            if isinstance(config_ids, str):
+                raw = [part.strip() for part in config_ids.split(',') if part.strip()]
+            elif isinstance(config_ids, int):
+                raw = [config_ids]
+            else:
+                raw = list(config_ids)
+        elif config_id:
+            raw = [config_id]
+        ids = []
+        for value in raw:
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                continue
+            if number > 0 and number not in ids:
+                ids.append(number)
+        if not ids:
+            return []
+        configs = self.env['pos.config'].search([
+            ('id', 'in', ids),
+            ('company_id', 'in', self.env.companies.ids),
+        ])
+        return configs.ids
+
+    @api.model
+    def get_sales_dashboard(self, date_from=None, date_to=None, config_ids=None, config_id=False):
         today = self._local_today()
         date_from = self._parse_dashboard_date(date_from, today)
         date_to = self._parse_dashboard_date(date_to, today)
@@ -159,9 +188,9 @@ class PosOrder(models.Model):
             ('state', 'in', ('paid', 'done')),
             ('company_id', 'in', self.env.companies.ids),
         ]
-        config_id = int(config_id) if config_id else False
-        if config_id:
-            domain.append(('config_id', '=', config_id))
+        config_ids = self._dashboard_config_ids(config_ids, config_id)
+        if config_ids:
+            domain.append(('config_id', 'in', config_ids))
 
         orders = self.search(domain, order='date_order asc')
         granularity = self._series_granularity(date_from, date_to)
@@ -271,5 +300,6 @@ class PosOrder(models.Model):
             'by_employee': by_employee,
             'receipts': receipts,
             'configs': config_list,
-            'config_id': config_id or False,
+            'config_ids': config_ids,
+            'config_id': config_ids[0] if len(config_ids) == 1 else False,
         }
