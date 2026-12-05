@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="fav_sales_dashboard.Dashboard">
+        <div class="o_fav_sales d-flex flex-column h-100">
+            <div class="o_fav_sales_toolbar d-flex flex-wrap align-items-center gap-2 p-2 border-bottom">
+                <div class="btn-group" role="group">
+                    <button type="button"
+                        t-attf-class="btn {{ this.state.preset == 'today' ? 'btn-primary' : 'btn-secondary' }}"
+                        t-on-click="() => this.setPreset('today')">Today</button>
+                    <button type="button"
+                        t-attf-class="btn {{ this.state.preset == 'yesterday' ? 'btn-primary' : 'btn-secondary' }}"
+                        t-on-click="() => this.setPreset('yesterday')">Yesterday</button>
+                    <button type="button"
+                        t-attf-class="btn {{ this.state.preset == '7d' ? 'btn-primary' : 'btn-secondary' }}"
+                        t-on-click="() => this.setPreset('7d')">7 days</button>
+                    <button type="button"
+                        t-attf-class="btn {{ this.state.preset == '30d' ? 'btn-primary' : 'btn-secondary' }}"
+                        t-on-click="() => this.setPreset('30d')">30 days</button>
+                    <button type="button"
+                        t-attf-class="btn {{ this.state.preset == 'custom' ? 'btn-primary' : 'btn-secondary' }}"
+                        t-on-click="() => this.state.preset = 'custom'">Custom</button>
+                </div>
+                <input type="date" class="form-control o_fav_sales_date"
+                    t-att-value="this.state.dateFrom"
+                    t-on-change="this.onDateFrom"/>
+                <span class="text-muted">to</span>
+                <input type="date" class="form-control o_fav_sales_date"
+                    t-att-value="this.state.dateTo"
+                    t-on-change="this.onDateTo"/>
+                <div class="o_fav_sales_stores" t-on-click="this.keepMenuOpen">
+                    <button type="button"
+                        class="btn btn-secondary o_fav_sales_store_button"
+                        t-att-title="this.storeLabel()"
+                        t-on-click="this.toggleStores"
+                        t-out="this.storeLabel()"/>
+                    <div t-if="this.state.storesOpen" class="o_fav_sales_store_menu" role="group">
+                        <button type="button"
+                            t-attf-class="o_fav_sales_store_option {{ this.state.configIds.length ? '' : 'o_fav_sales_store_on' }}"
+                            t-on-click="this.selectAllStores">
+                            <span class="o_fav_sales_store_box"/>
+                            <span>All stores</span>
+                        </button>
+                        <t t-foreach="this.state.data and this.state.data.configs or []" t-as="cfg" t-key="cfg.id">
+                            <button type="button"
+                                t-attf-class="o_fav_sales_store_option {{ this.isStoreOn(cfg.id) ? 'o_fav_sales_store_on' : '' }}"
+                                t-on-click="(ev) => this.toggleStore(cfg.id, ev)">
+                                <span class="o_fav_sales_store_box"/>
+                                <span t-out="cfg.name"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+                <span class="text-muted" t-if="this.state.data">
+                    <t t-out="this.state.data.tz"/>
+                </span>
+                <button type="button" class="btn btn-secondary"
+                    t-att-disabled="this.state.loading"
+                    t-on-click="() => this.load()">Refresh</button>
+            </div>
+            <div class="o_fav_sales_scroll flex-grow-1 p-3" t-att-class="this.state.loading ? 'opacity-50' : ''">
+                <t t-if="this.state.data">
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-lg-3">
+                            <div class="o_fav_sales_card o_fav_sales_kpi">
+                                <span class="o_fav_sales_kpi_label">Sales total</span>
+                                <span class="o_fav_sales_kpi_value" t-out="this.formatMoney(this.state.data.kpis.gross_sales)"/>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="o_fav_sales_card o_fav_sales_kpi">
+                                <span class="o_fav_sales_kpi_label">Receipts</span>
+                                <span class="o_fav_sales_kpi_value" t-out="this.formatNumber(this.state.data.kpis.receipts)"/>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="o_fav_sales_card o_fav_sales_kpi">
+                                <span class="o_fav_sales_kpi_label">Average sale</span>
+                                <span class="o_fav_sales_kpi_value" t-out="this.formatMoney(this.state.data.kpis.average_sale)"/>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="o_fav_sales_card o_fav_sales_kpi">
+                                <span class="o_fav_sales_kpi_label">Items sold</span>
+                                <span class="o_fav_sales_kpi_value" t-out="this.formatNumber(this.state.data.kpis.items_sold)"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="o_fav_sales_card mb-3">
+                        <div class="o_fav_sales_card_title">
+                            Sales
+                            <span class="text-muted small ms-2" t-out="this.state.data.series_granularity"/>
+                        </div>
+                        <t t-if="this.state.data.kpis.receipts">
+                            <div class="o_fav_sales_chart d-flex align-items-end gap-1">
+                                <t t-foreach="this.state.data.series" t-as="bucket" t-key="bucket.key">
+                                    <div class="o_fav_sales_bar_wrap flex-fill text-center">
+                                        <div class="o_fav_sales_bar"
+                                            t-att-title="this.formatMoney(bucket.amount)"
+                                            t-att-style="'height:' + this.barHeight(bucket.amount)"/>
+                                        <span class="o_fav_sales_bar_label" t-out="this.seriesLabel(bucket)"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                        <p t-else="" class="text-muted mb-0 p-2">No paid receipts in this period.</p>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-3 col-md-6">
+                            <div class="o_fav_sales_card o_fav_sales_breakdown">
+                                <div class="o_fav_sales_card_title">By item</div>
+                                <t t-if="this.state.data.by_item.length">
+                                    <t t-foreach="this.state.data.by_item" t-as="row" t-key="row.id">
+                                        <div class="o_fav_sales_row">
+                                            <span class="o_fav_sales_row_name" t-out="row.name"/>
+                                            <span class="o_fav_sales_row_meta">
+                                                <t t-out="this.formatNumber(row.qty)"/>
+                                                ·
+                                                <t t-out="this.formatMoney(row.amount)"/>
+                                            </span>
+                                            <div class="o_fav_sales_share">
+                                                <span class="o_fav_sales_share_fill" t-att-style="'width:' + this.shareBar(row.share)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <p t-else="" class="text-muted small mb-0">No line items.</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <div class="o_fav_sales_card o_fav_sales_breakdown">
+                                <div class="o_fav_sales_card_title">By category</div>
+                                <t t-if="this.state.data.by_category.length">
+                                    <t t-foreach="this.state.data.by_category" t-as="row" t-key="row.name">
+                                        <div class="o_fav_sales_row">
+                                            <span class="o_fav_sales_row_name" t-out="row.name"/>
+                                            <span class="o_fav_sales_row_meta">
+                                                <t t-out="this.formatNumber(row.qty)"/>
+                                                ·
+                                                <t t-out="this.formatMoney(row.amount)"/>
+                                            </span>
+                                            <div class="o_fav_sales_share">
+                                                <span class="o_fav_sales_share_fill" t-att-style="'width:' + this.shareBar(row.share)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <p t-else="" class="text-muted small mb-0">No categories.</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <div class="o_fav_sales_card o_fav_sales_breakdown">
+                                <div class="o_fav_sales_card_title">By payment method</div>
+                                <t t-if="this.state.data.by_payment.length">
+                                    <t t-foreach="this.state.data.by_payment" t-as="row" t-key="row.id">
+                                        <div class="o_fav_sales_row">
+                                            <span class="o_fav_sales_row_name" t-out="row.name"/>
+                                            <span class="o_fav_sales_row_meta">
+                                                <t t-out="this.formatNumber(row.count)"/>
+                                                ·
+                                                <t t-out="this.formatMoney(row.amount)"/>
+                                            </span>
+                                            <div class="o_fav_sales_share">
+                                                <span class="o_fav_sales_share_fill" t-att-style="'width:' + this.shareBar(row.share)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <p t-else="" class="text-muted small mb-0">No payments.</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <div class="o_fav_sales_card o_fav_sales_breakdown">
+                                <div class="o_fav_sales_card_title">By employee</div>
+                                <t t-if="this.state.data.by_employee.length">
+                                    <t t-foreach="this.state.data.by_employee" t-as="row" t-key="row.name">
+                                        <div class="o_fav_sales_row">
+                                            <span class="o_fav_sales_row_name" t-out="row.name"/>
+                                            <span class="o_fav_sales_row_meta">
+                                                <t t-out="this.formatNumber(row.count)"/>
+                                                ·
+                                                <t t-out="this.formatMoney(row.amount)"/>
+                                            </span>
+                                            <div class="o_fav_sales_share">
+                                                <span class="o_fav_sales_share_fill" t-att-style="'width:' + this.shareBar(row.share)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <p t-else="" class="text-muted small mb-0">No cashiers.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="o_fav_sales_card">
+                        <div class="o_fav_sales_card_title">Receipts</div>
+                        <t t-if="this.state.data.receipts.length">
+                            <div class="table-responsive">
+                                <table class="table table-sm o_fav_sales_table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Receipt</th>
+                                            <th>Date</th>
+                                            <th>Outlet</th>
+                                            <th>Customer</th>
+                                            <th>Cashier</th>
+                                            <th class="text-end">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="this.state.data.receipts" t-as="receipt" t-key="receipt.id">
+                                            <tr class="o_fav_sales_receipt_row" t-on-click="() => this.openReceipt(receipt)">
+                                                <td t-out="receipt.name"/>
+                                                <td t-out="receipt.date_label"/>
+                                                <td t-out="receipt.config_name"/>
+                                                <td t-out="receipt.partner_name"/>
+                                                <td t-out="receipt.seller_name"/>
+                                                <td class="text-end" t-out="this.formatMoney(receipt.amount_total)"/>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                        <p t-else="" class="text-muted mb-0">No paid receipts in this period.</p>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>
